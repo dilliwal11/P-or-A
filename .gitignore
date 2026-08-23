@@ -35,3 +35,12 @@ jspm_packages
 
 # Optional REPL history
 .node_repl_history
+
+# Environment variables (DB credentials, etc.)
+.env
+
+# npm packages
+node_modules/
+
+# CSV files uploaded/exported at runtime
+uploads/

@@ -44,3 +44,6 @@ node_modules/
 
 # CSV files uploaded/exported at runtime
 uploads/
+
+# SQLite database file
+data/

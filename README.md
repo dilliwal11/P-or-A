@@ -1,7 +1,8 @@
 # P-or-A (Present or Absent)
 
 A minimal student attendance tracker built directly on Node's `http` module
-(no framework) and backed by Microsoft SQL Server.
+(no framework) and backed by SQLite (via Node's built-in `node:sqlite`) —
+no external database server to install or run.
 
 Each registered user ("faculty") gets their own dynamically-created table
 (named from their username+password) holding `studentName`, `rollno`,
@@ -14,12 +15,17 @@ sessions are flagged.
 
 ```bash
 npm install
-cp .env.example .env   # then fill in your SQL Server credentials
+cp .env.example .env   # optional - defaults work out of the box
 npm start               # listens on PORT (default 9000)
 ```
 
-Requires a reachable SQL Server instance and the `circle` database (or
-whatever `DB_NAME` you set) to already exist.
+That's it — no database server to install or configure. The SQLite file
+is created automatically at `./data/app.db` (or wherever `DB_FILE` in
+`.env` points) the first time the server starts.
+
+Requires Node 22.5+ (for the built-in `node:sqlite` module). You'll see a
+one-line `ExperimentalWarning: SQLite is an experimental feature` on
+startup — that's expected and harmless, not an error.
 
 ## Routes
 
@@ -36,29 +42,45 @@ Session state (which table the logged-in caller is working against, and
 the last "number of students" count entered) is tracked server-side via an
 httpOnly `sid` cookie, issued automatically on first request.
 
-## What changed in this pass
+## What changed
 
 This codebase had several bugs that made it non-functional or unsafe to
-run as-is; this pass fixed the ones listed below without changing the
+run as-is; these passes fixed the ones listed below without changing the
 overall design (raw `http` server, per-user dynamic tables, CSV
 import/export).
+
+### Switched from MSSQL to SQLite
+
+The original app required a locally running Microsoft SQL Server instance
+just to start, which was the single biggest barrier to trying it out.
+`db.js` now uses Node's built-in `node:sqlite` module instead of the
+`mssql` package — no server to install, no credentials to configure, just
+a file. `setting.js`'s `DB_SERVER`/`DB_USER`/`DB_PASSWORD`/etc. collapsed
+into a single `DB_FILE` path. Query parameters changed from mssql's typed
+`request.input(name, sql.VarChar, value)` calls to plain `@name`-keyed
+objects, since SQLite doesn't need a separate type declaration per value.
+The same identifier allow-list (below) still guards table names, since
+that protection is unrelated to which database engine is underneath.
+
+### Earlier fixes
 
 - **Wouldn't start at all**: `require("queryString")` referenced a
   package that doesn't exist (Node's built-in module is lowercase
   `querystring`); there was also no `package.json`, so `npm install` had
-  nothing to install. Both fixed; `mssql`, `fast-csv` and `stringbuilder`
-  are now declared dependencies.
+  nothing to install. Both fixed; `fast-csv` and `stringbuilder` are now
+  declared dependencies (the `mssql` dependency was later removed
+  entirely — see above).
 - **`db.js` used a removed mssql API** (`sqlDb.Connection`), which no
-  longer exists in any maintained version of the `mssql` package. Rewritten
-  against the current `ConnectionPool`/`Request` API, with a pooled
-  connection reused across requests instead of one per query.
+  longer exists in any maintained version of the `mssql` package. This
+  was fixed by rewriting against the current `ConnectionPool`/`Request`
+  API at the time, and later made moot entirely by the SQLite switch.
 - **SQL injection**: every query was built by concatenating request data
   (including table names) directly into SQL strings. Values are now bound
-  with `mssql` parameterized queries (`request.input(...)`); table names
-  (which can't be parameterized) are validated against a strict
-  `[A-Za-z][A-Za-z0-9_]*` allow-list before use, both at signup/login time
-  and on every subsequent query, closing off nested-quote/statement
-  injection there too.
+  as parameterized query values; table names (which can't be
+  parameterized) are validated against a strict `[A-Za-z][A-Za-z0-9_]*`
+  allow-list before use, both at signup/login time and on every
+  subsequent query, closing off nested-quote/statement injection there
+  too.
 - **Hardcoded DB credentials committed to the repo**, in two separate
   files (`setting.js` and a wholly unused duplicate, `dbconfig.js`, which
   nothing actually imported). Removed the duplicate; `setting.js` now
@@ -118,6 +140,15 @@ they were left alone rather than guessed at:
   restart and won't work if the app is ever scaled to multiple processes.
   Fine for a single small deployment; would need a shared store (Redis,
   DB-backed sessions, signed cookies) otherwise.
+- **SQLite is single-writer**: fine for one faculty member at a time (this
+  app's actual usage pattern), but concurrent writers from multiple
+  processes/machines would contend on the file. If this ever needs a real
+  multi-instance deployment, swap `db.js` for Postgres (or restore the
+  mssql version from git history) — `student.js`'s parameterized-query
+  interface would barely need to change.
+- **`node:sqlite` is still an experimental Node API** (stable/non-flagged
+  status isn't guaranteed yet); it works well here but is worth knowing if
+  you're pinning Node versions for production.
 - **The CSV `<input type="file">` field is submitted as a plain text path**,
   not an actual file upload (the form has no `enctype="multipart/form-data"`
   and the server only ever parses urlencoded bodies). This means "import

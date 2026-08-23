@@ -365,6 +365,7 @@ exports.show413 = function(req,resp){
 
 exports.show200 = function(req,resp){
 	resp.writeHead(200,{"Content-Type":"application/json"});
+	resp.end(JSON.stringify({data:"ok"}));
 	};
 
 

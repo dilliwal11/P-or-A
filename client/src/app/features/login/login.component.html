@@ -1,0 +1,28 @@
+<div class="page" style="max-width: 380px">
+  <div class="card">
+    <h2>Log in</h2>
+    <form (ngSubmit)="submit()" #f="ngForm">
+      <label>
+        Username
+        <input type="text" name="username" [(ngModel)]="username" required autocomplete="username" />
+      </label>
+      <label>
+        Password
+        <input
+          type="password"
+          name="password"
+          [(ngModel)]="password"
+          required
+          autocomplete="current-password"
+        />
+      </label>
+      @if (errorMessage()) {
+        <div class="error">{{ errorMessage() }}</div>
+      }
+      <button type="submit" [disabled]="f.invalid || submitting()">Log in</button>
+    </form>
+    <p class="muted">
+      New here? <a routerLink="/register">Register a faculty account</a>
+    </p>
+  </div>
+</div>

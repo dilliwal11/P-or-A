@@ -1,0 +1,55 @@
+<div class="page" style="max-width: 100%;">
+  <h2>Attendance history</h2>
+
+  @if (loading()) {
+    <p class="muted">Loading...</p>
+  } @else if (errorMessage()) {
+    <p class="error">{{ errorMessage() }}</p>
+  } @else if (!history() || history()!.dates.length === 0) {
+    <div class="card">
+      <p class="muted">No attendance has been recorded for this class yet.</p>
+    </div>
+  } @else {
+    @if (hiddenDateCount() > 0) {
+      <p class="muted">Showing the most recent {{ visibleDates().length }} dates ({{ hiddenDateCount() }} older not shown).</p>
+    }
+    <div class="card" style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th style="position:sticky; left:0; background:var(--surface);">Student</th>
+            @for (date of visibleDates(); track date) {
+              <th>{{ date }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of history()!.students; track s.id) {
+            <tr>
+              <td style="position:sticky; left:0; background:var(--surface); white-space:nowrap;">
+                {{ s.name }} <span class="muted">#{{ s.rollno }}</span>
+              </td>
+              @for (date of visibleDates(); track date) {
+                <td style="text-align:center;">
+                  @let mark = cell(s.id, date);
+                  @if (mark === true) {
+                    <span style="color: var(--success); font-weight:700;">P</span>
+                  } @else if (mark === false) {
+                    <span style="color: var(--danger); font-weight:700;">A</span>
+                  } @else {
+                    <span class="muted">&ndash;</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <div style="display:flex; gap:1rem;">
+    <a routerLink="/subjects">&larr; Back to classes</a>
+    <a [routerLink]="['/classes', classId, 'attendance']">Take attendance</a>
+  </div>
+</div>

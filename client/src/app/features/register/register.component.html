@@ -1,0 +1,49 @@
+<div class="page" style="max-width: 380px">
+  <div class="card">
+    <h2>Register</h2>
+    <form (ngSubmit)="submit()" #f="ngForm">
+      <label>
+        Your name
+        <input type="text" name="name" [(ngModel)]="name" required />
+      </label>
+      <label>
+        Username
+        <input
+          type="text"
+          name="username"
+          [(ngModel)]="username"
+          required
+          pattern="[A-Za-z][A-Za-z0-9_]{2,31}"
+          autocomplete="username"
+        />
+      </label>
+      <label>
+        Password
+        <input
+          type="password"
+          name="password"
+          [(ngModel)]="password"
+          required
+          minlength="6"
+          autocomplete="new-password"
+        />
+      </label>
+      <p class="muted">Username: letters, numbers, underscores, starting with a letter (3-32 chars). Password: 6+ characters.</p>
+      <label>
+        Department
+        <input type="text" name="department" [(ngModel)]="department" required />
+      </label>
+      <p class="muted">
+        Faculty in the same department share classes and rosters. Type an existing department's
+        exact name to join it, or a new name to create one.
+      </p>
+      @if (errorMessage()) {
+        <div class="error">{{ errorMessage() }}</div>
+      }
+      <button type="submit" [disabled]="f.invalid || submitting()">Create account</button>
+    </form>
+    <p class="muted">
+      Already registered? <a routerLink="/login">Log in</a>
+    </p>
+  </div>
+</div>

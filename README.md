@@ -1,131 +1,185 @@
 # P-or-A (Present or Absent)
 
-A minimal student attendance tracker built directly on Node's `http` module
-(no framework) and backed by Microsoft SQL Server.
+A student attendance tracker: an Angular frontend talking to an Express
+REST API backed by SQLite. Faculty accounts belong to a **department**
+(a shared workspace, joined by name at registration or later) — every
+class created by anyone in a department is visible and editable by
+every other member. Within a class, faculty manage the roster (add by
+hand or CSV import, edit, remove), rename/archive/delete the class
+itself, and take attendance per calendar day; students absent 3+ days
+in a row are flagged, with a one-click "notice given" acknowledgment.
+Full per-date attendance history is kept per class.
 
-Each registered user ("faculty") gets their own dynamically-created table
-(named from their username+password) holding `studentName`, `rollno`,
-`subjectClass`, `present`, `absent` and `notify` columns. A faculty member
-can add students to a class by hand or via CSV import/export, then take
-attendance per class session; students absent for several consecutive
-sessions are flagged.
+This is a full rebuild of an earlier version that was a single raw
+`http` server backed by SQL Server. That version was rewritten because
+it required a locally running SQL Server instance (`localhost\SQLEXPRESS`)
+that doesn't exist on non-Windows machines, so it couldn't run at all
+outside of Windows with SQL Server Express installed. See "What changed"
+below for the full list of differences.
 
 ## Setup
 
 ```bash
-npm install
-cp .env.example .env   # then fill in your SQL Server credentials
-npm start               # listens on PORT (default 9000)
+npm install                # installs the root, server, and client workspaces
+cp .env.example .env       # optional: override PORT / SESSION_SECRET
+npm start                  # builds the Angular app, then starts the server
 ```
 
-Requires a reachable SQL Server instance and the `circle` database (or
-whatever `DB_NAME` you set) to already exist.
+Open **http://localhost:9000**. No external database server is required —
+data is stored in a SQLite file at `server/data/app.db`, created
+automatically on first run.
 
-## Routes
+### Development (live reload)
 
-| Method | Path       | Purpose                                          |
-|--------|------------|---------------------------------------------------|
-| GET/POST | `/home`    | Login (selects the caller's table)             |
-| GET/POST | `/signUp`  | Register a new user (creates their table)       |
-| GET/POST | `/students`| Add students by hand, optionally export a CSV  |
-| GET/POST | `/already` | Import students from a previously exported CSV |
-| GET/POST | `/atsheet` | Choose a class/subject to take attendance for  |
-| POST     | `/at`      | Submit attendance, or reset a student's absence streak |
+```bash
+npm run dev
+```
 
-Session state (which table the logged-in caller is working against, and
-the last "number of students" count entered) is tracked server-side via an
-httpOnly `sid` cookie, issued automatically on first request.
+Runs the Express API (auto-restarting on change) on port 9000 and the
+Angular dev server (with live reload) on port 4200, with `/api` requests
+proxied from 4200 to 9000. Open **http://localhost:4200** while developing.
 
-## What changed in this pass
+## Project layout
 
-This codebase had several bugs that made it non-functional or unsafe to
-run as-is; this pass fixed the ones listed below without changing the
-overall design (raw `http` server, per-user dynamic tables, CSV
-import/export).
+```
+server/   Express REST API (SQLite via better-sqlite3, session auth)
+client/   Angular app (standalone components, signals-based)
+```
 
-- **Wouldn't start at all**: `require("queryString")` referenced a
-  package that doesn't exist (Node's built-in module is lowercase
-  `querystring`); there was also no `package.json`, so `npm install` had
-  nothing to install. Both fixed; `mssql`, `fast-csv` and `stringbuilder`
-  are now declared dependencies.
-- **`db.js` used a removed mssql API** (`sqlDb.Connection`), which no
-  longer exists in any maintained version of the `mssql` package. Rewritten
-  against the current `ConnectionPool`/`Request` API, with a pooled
-  connection reused across requests instead of one per query.
-- **SQL injection**: every query was built by concatenating request data
-  (including table names) directly into SQL strings. Values are now bound
-  with `mssql` parameterized queries (`request.input(...)`); table names
-  (which can't be parameterized) are validated against a strict
-  `[A-Za-z][A-Za-z0-9_]*` allow-list before use, both at signup/login time
-  and on every subsequent query, closing off nested-quote/statement
-  injection there too.
-- **Hardcoded DB credentials committed to the repo**, in two separate
-  files (`setting.js` and a wholly unused duplicate, `dbconfig.js`, which
-  nothing actually imported). Removed the duplicate; `setting.js` now
-  reads from environment variables (see `.env.example`).
-- **Global session state**: `server.js` stored the logged-in user's table
-  name and "student count" in bare module-level variables (`info`,
-  `store`). Under concurrent requests one user's login could leak into
-  another user's session (e.g. attendance recorded against the wrong
-  table). Replaced with a real per-request session (`session.js`), keyed
-  by an httpOnly cookie.
-- **Path traversal**: the CSV import/export handlers took a file name
-  directly from the request body and passed it straight to
-  `fs.createReadStream`/`createWriteStream`, so a client could read or
-  overwrite arbitrary files on the server. File names are now resolved
-  through `path.basename` into a fixed `uploads/` directory.
-- **CSV import was structurally broken**: it called the per-row `upload()`
-  insert function once per CSV *row event*, but that function's own logic
-  assumed it had been handed the *entire file's rows* in one flat array.
-  It also called `showDone`/`show500` once per row, which throws once a
-  response has already ended. Import now buffers all rows from the parse
-  stream and inserts them in one pass, responding exactly once.
-- **CSV export wrote to the same destination stream from multiple
-  independent `fast-csv` writer streams** (one `.pipe(ws)` call per
-  student row), which risks the first writer closing the file after only
-  the header line. Export now builds the full row set in memory and pipes
-  it through a single writer.
-- **Double/missing HTTP responses**: several handlers (`resetSheet`,
-  `update` via the `PUT /atsheet` route, oversized-body handling) either
-  never called `resp.end()` — leaving the client hanging — or could call
-  `show500`/`showDone` more than once per request, which crashes the
-  process (`ERR_HTTP_HEADERS_SENT`). All batched DB operations now track
-  completion and respond exactly once.
-- **Dead/unreachable code removed**: a duplicated `case "DELETE"` block in
-  the request switch (JavaScript only ever runs the first matching case,
-  so the second was unreachable); the `DELETE /employees` route, which
-  referenced an `emp` variable that was never defined anywhere and an
-  `emp` DB table that's never created — it would throw a `ReferenceError`
-  before ever reaching `student.js`; and three unused `student.js`
-  functions (`createSheet`, `getForm`, `getList`) left over from an
-  earlier design, two of which referenced things that no longer exist
-  (`httpMsgs.sendHtml`, a static `sheet` table).
-- A missing space in one hand-built SQL string (`"...notify = 3where
-  rollno = ..."`) that made the reset-streak query invalid SQL is now
-  moot since that query is parameterized.
+## API
 
-## Known limitations (not addressed in this pass)
+All routes are under `/api` and return JSON. Auth uses an httpOnly
+session cookie.
 
-These are real design weaknesses worth knowing about, but fixing them
-would mean changing the data model/auth flow rather than fixing a bug, so
-they were left alone rather than guessed at:
+| Method | Path                                   | Purpose                                        |
+|--------|-----------------------------------------|-------------------------------------------------|
+| POST   | `/api/auth/register`                   | Create an account, starts a session            |
+| POST   | `/api/auth/login`                      | Log in                                         |
+| POST   | `/api/auth/logout`                     | Log out                                        |
+| GET    | `/api/auth/me`                         | Current user + department (401 if not signed in) |
+| GET    | `/api/department`                      | Current department + member list               |
+| PATCH  | `/api/department`                      | Rename the current department                  |
+| POST   | `/api/department/switch`               | Join (or create) a different department by name |
+| GET    | `/api/classes`                         | List the department's classes (`?includeArchived=true`) |
+| POST   | `/api/classes`                         | Create a class                                 |
+| GET    | `/api/classes/:id`                     | Get one class                                  |
+| PATCH  | `/api/classes/:id`                     | Rename and/or archive/unarchive a class        |
+| DELETE | `/api/classes/:id`                     | Delete a class (cascades to students + history)|
+| GET    | `/api/classes/:id/students`            | List a class's roster with computed stats      |
+| POST   | `/api/classes/:id/students`            | Add students to a class                        |
+| POST   | `/api/classes/:id/students/import`     | Bulk-import students from an uploaded CSV      |
+| GET    | `/api/classes/:id/students/export`     | Download a class's roster as CSV               |
+| PATCH  | `/api/students/:id`                    | Edit a student's name/roll number              |
+| DELETE | `/api/students/:id`                    | Remove a student (cascades to their history)   |
+| POST   | `/api/students/:id/acknowledge`        | Acknowledge the current absence-streak notice  |
+| GET    | `/api/classes/:id/attendance?date=`    | Check/prefill a date's recorded attendance     |
+| POST   | `/api/classes/:id/attendance`          | Record (or correct) present/absent for a date  |
+| GET    | `/api/classes/:id/attendance/history`  | Full per-date attendance grid for a class      |
 
-- **Passwords are stored in plain text** — literally as part of a SQL
-  table name — with no hashing. A proper fix means a real `users` table
-  (hashed password, surrogate user id) and an `attendance` table keyed by
-  that user id, rather than one dynamically-named table per user.
-- **Sessions are in-memory and single-process**, so they don't survive a
-  restart and won't work if the app is ever scaled to multiple processes.
-  Fine for a single small deployment; would need a shared store (Redis,
-  DB-backed sessions, signed cookies) otherwise.
-- **The CSV `<input type="file">` field is submitted as a plain text path**,
-  not an actual file upload (the form has no `enctype="multipart/form-data"`
-  and the server only ever parses urlencoded bodies). This means "import
-  from CSV" only works if the file already exists in the server's
-  `uploads/` directory under the name typed into the field — real
-  multipart upload support was out of scope here.
-- All generated HTML is built with hand-written string concatenation and
-  interpolates data (e.g. student names) without escaping, so a student
-  name containing HTML would render as markup. Low risk given the app's
-  single-operator use case, but worth knowing if it's ever exposed more
-  broadly.
+## What changed from the original version
+
+The previous version (raw `http` server, MSSQL, hand-built HTML
+strings) had already been through one bug-fix pass, but the fixes were
+built on a design that didn't run anywhere outside a Windows box with
+SQL Server Express installed. Rather than patch further, this pass
+rebuilt it on a stack that runs the same way on any machine:
+
+- **Database**: MSSQL → SQLite (`better-sqlite3`), file-based, no
+  server process to install or configure. The old per-user
+  *dynamically-created table* design (a table literally named
+  `username+password`) is replaced with normal, properly keyed tables
+  (see the later passes below for how those evolved).
+- **Passwords**: previously stored in plain text as part of a SQL
+  table name. Now hashed with bcrypt.
+- **Backend**: raw `http` + manual routing/body-parsing → Express with
+  JSON request/response bodies, `express-session` for auth, and
+  `multer` for real multipart file uploads.
+- **CSV import**: previously took a file *name* from the request body
+  and read it off disk from a shared `uploads/` folder (a path-traversal
+  risk, and not a real upload). Now a real `multipart/form-data` upload,
+  parsed in memory — nothing is written to disk.
+- **Frontend**: hand-built HTML string concatenation (via
+  `stringbuilder`, unescaped, so a student name containing HTML would
+  render as markup) → an Angular app with real templates, which escape
+  interpolated values by default.
+- **Sessions**: originally in-memory, tied to a bare module object.
+  Still in-memory (single-process) via `express-session`'s default
+  store — sessions won't survive a server restart or scale to multiple
+  processes, same tradeoff as before, just implemented correctly this
+  time (no cross-request leakage).
+
+## Second pass: real attendance history + roster management
+
+The first rebuild fixed the "nothing runs" problem but carried over a
+few design gaps from the original app. This pass addressed them:
+
+- **Attendance is now per-date, not a running counter.** Previously
+  `present`/`absent` were mutable counters incremented on every
+  submission, so taking attendance twice for the same day silently
+  double-counted, and there was no way to answer "was this student
+  here on the 12th?" Attendance is now stored as one record per
+  (student, date); present/absent totals and the consecutive-absence
+  streak are computed from that history instead of hand-maintained,
+  so they can't drift from what was actually recorded. Resubmitting
+  for a date you've already taken is treated as a correction (the
+  attendance page prefills existing marks and tells you it's already
+  recorded) rather than a silent double-count. A history grid
+  (`/classes/:id/history`) answers the "was X here on date Y" question
+  directly.
+- **Students can be edited and removed**; classes can be renamed,
+  archived, or deleted (cascading to their students and history).
+  Previously the roster was append-only and classes couldn't be
+  removed.
+- **"Mark all present"** on the attendance page, since most students
+  attend most days — previously every student needed an individual
+  click every session.
+- **The 200-student batch cap is now visible.** Previously exceeding
+  it silently dropped the extra rows; the UI now shows a message and
+  the server reports it in the response.
+- Rows with a name but no roll number (or vice versa) are now flagged
+  as errors instead of being silently dropped from the batch, and the
+  UI shows how many rows the server actually inserted vs. skipped
+  (e.g. a roll number that collided with an existing student).
+- **CSV export now neutralizes formula-injection payloads** (a name
+  starting with `=`, `+`, `-`, or `@`, which some spreadsheet apps
+  would otherwise evaluate as a formula on reopen).
+
+## Third pass: sharing classes across faculty
+
+Classes were originally owned by a single faculty account with no way
+to share them. This pass introduced **departments**: every faculty
+account belongs to exactly one, and every class belongs to that
+department rather than to the individual who created it — so any
+class a colleague sets up is immediately visible and fully editable
+(roster, attendance, archiving) by every other member. The `/department`
+page shows the current department's member list, lets any member
+rename it, and lets a faculty member switch into (or create) a
+different one, which immediately swaps which classes they can see.
+Class listings now show who created each one, useful once a list is
+shared among several people.
+
+Department membership is by typing the department's exact name (case
+insensitive) — there's no invite/approval step, so treat the name
+itself as the thing gating entry, similar to a shared passcode. That's
+a deliberate simplicity tradeoff, not an oversight; a real invite flow
+(admin-approved membership, per-class instead of per-department
+sharing, or view-only collaborators) would be the natural next step if
+this needs tighter control.
+
+## Known limitations
+
+- Sessions are in-memory and single-process. Fine for a single small
+  deployment; would need a shared store (Redis, etc.) to run more than
+  one server process. There's also no interceptor that catches an
+  expired session mid-use and redirects to `/login` — a stale tab will
+  just show whatever error the failed request produces.
+- No password reset flow, no login rate limiting, and the session
+  cookie doesn't set `secure: true` for HTTPS deployments — fine for
+  local/single-operator use, worth addressing before any public
+  deployment.
+- Department sharing is all-or-nothing at the department level (every
+  member gets full edit access to every class) — there's no per-class
+  invite, and no view-only/read-only role.
+- No automated tests — this project has been verified through manual
+  and scripted (Playwright) smoke testing only, not a checked-in test
+  suite.

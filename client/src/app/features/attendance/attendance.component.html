@@ -1,0 +1,85 @@
+<div class="page">
+  <h2>Attendance &mdash; {{ today }}</h2>
+
+  @if (loading()) {
+    <p class="muted">Loading...</p>
+  } @else if (errorMessage()) {
+    <p class="error">{{ errorMessage() }}</p>
+  } @else if (students().length === 0) {
+    <div class="card">
+      <p class="muted">No students in this class yet.</p>
+      <a [routerLink]="['/classes', classId, 'manage']">
+        <button type="button">Add students</button>
+      </a>
+    </div>
+  } @else if (!submitted()) {
+    @if (alreadyTaken()) {
+      <p class="muted">
+        Attendance for today was already recorded &mdash; marks below reflect what's saved.
+        Resubmitting will overwrite it.
+      </p>
+    }
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <span class="muted">{{ students().length }} students</span>
+        <button type="button" class="secondary" (click)="markAllPresent()">Mark all present</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Roll No.</th><th>Present</th><th>Absent</th></tr>
+        </thead>
+        <tbody>
+          @for (s of students(); track s.id) {
+            <tr>
+              <td>{{ s.name }}</td>
+              <td>{{ s.rollno }}</td>
+              <td><input type="radio" [name]="'mark' + s.id" [value]="true" [(ngModel)]="marks[s.id]" /></td>
+              <td><input type="radio" [name]="'mark' + s.id" [value]="false" [(ngModel)]="marks[s.id]" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <button type="button" [disabled]="!allMarked() || submitting()" (click)="submit()">
+        {{ alreadyTaken() ? 'Update attendance' : 'Submit attendance' }}
+      </button>
+    </div>
+  } @else {
+    <div class="card">
+      <p class="muted">Saved. Students absent 3+ classes in a row are flagged below.</p>
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Roll No.</th><th>Streak</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (s of results(); track s.id) {
+            <tr>
+              <td>{{ s.name }}</td>
+              <td>{{ s.rollno }}</td>
+              <td>
+                @if (s.consecutiveAbsences >= 3 && !s.noticeAcknowledged) {
+                  <span [class]="badgeClass(s.consecutiveAbsences)">
+                    {{ s.consecutiveAbsences }} absences in a row
+                  </span>
+                } @else {
+                  <span class="muted">{{ s.consecutiveAbsences }}</span>
+                }
+              </td>
+              <td>
+                @if (s.consecutiveAbsences >= 3 && !s.noticeAcknowledged) {
+                  <button type="button" class="secondary" (click)="acknowledge(s.id)">
+                    Notice given &mdash; acknowledge
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <div style="display:flex; gap:1rem;">
+    <a routerLink="/subjects">&larr; Back to classes</a>
+    <a [routerLink]="['/classes', classId, 'history']">View attendance history</a>
+  </div>
+</div>

@@ -1,0 +1,84 @@
+<div class="page">
+  <h2>Department</h2>
+
+  @if (errorMessage()) {
+    <p class="error">{{ errorMessage() }}</p>
+  }
+  @if (infoMessage()) {
+    <p class="muted">{{ infoMessage() }}</p>
+  }
+
+  @if (department(); as dept) {
+    <div class="card">
+      @if (renaming()) {
+        <label>
+          Department name
+          <input type="text" [(ngModel)]="renameDraft" (keyup.enter)="saveRename()" />
+        </label>
+        <div style="display:flex; gap:0.5rem;">
+          <button type="button" [disabled]="submitting()" (click)="saveRename()">Save</button>
+          <button type="button" class="secondary" (click)="cancelRename()">Cancel</button>
+        </div>
+      } @else {
+        <h3>{{ dept.name }}</h3>
+        <p class="muted">
+          Every class created by anyone in this department is shared — all members can view,
+          edit, and take attendance for it.
+        </p>
+        <button type="button" class="secondary" style="align-self:flex-start" (click)="startRename()">
+          Rename department
+        </button>
+      }
+    </div>
+
+    <div class="card">
+      <h3>Members ({{ dept.members.length }})</h3>
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Username</th></tr>
+        </thead>
+        <tbody>
+          @for (m of dept.members; track m.id) {
+            <tr>
+              <td>{{ m.name }} @if (isMe(m, currentUser())) { <span class="muted">(you)</span> }</td>
+              <td>{{ m.username }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Switch department</h3>
+      <p class="muted">
+        Moving to a different department changes which classes you can see — you'll no longer
+        have access to this department's classes unless you switch back.
+      </p>
+      @if (!switching()) {
+        <button type="button" class="secondary" style="align-self:flex-start" (click)="startSwitch()">
+          Switch or join a different department
+        </button>
+      } @else if (!switchConfirming()) {
+        <label>
+          Department name
+          <input type="text" [(ngModel)]="switchDraft" placeholder="Existing name to join, or a new name to create" />
+        </label>
+        <div style="display:flex; gap:0.5rem;">
+          <button type="button" [disabled]="!switchDraft.trim()" (click)="confirmSwitch()">Continue</button>
+          <button type="button" class="secondary" (click)="cancelSwitch()">Cancel</button>
+        </div>
+      } @else {
+        <p class="error">
+          Move from "{{ dept.name }}" to "{{ switchDraft.trim() }}"? You'll lose access to this
+          department's classes until you switch back.
+        </p>
+        <div style="display:flex; gap:0.5rem;">
+          <button type="button" [disabled]="submitting()" (click)="doSwitch()">Yes, switch</button>
+          <button type="button" class="secondary" (click)="cancelSwitch()">Cancel</button>
+        </div>
+      }
+    </div>
+  }
+
+  <a routerLink="/subjects">&larr; Back to classes</a>
+</div>

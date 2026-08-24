@@ -1,0 +1,16 @@
+@if (auth.initialized()) {
+  <header class="topbar">
+    <a class="brand" routerLink="/subjects">Present or Absent</a>
+    @if (auth.isAuthenticated()) {
+      <nav>
+        <a routerLink="/department" class="user">{{ auth.department()?.name }}</a>
+        <span class="user">{{ auth.currentUser()?.name }}</span>
+        <button type="button" (click)="logout()">Log out</button>
+      </nav>
+    }
+  </header>
+
+  <main>
+    <router-outlet />
+  </main>
+}

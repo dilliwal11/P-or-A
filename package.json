@@ -1,18 +1,23 @@
 {
   "name": "p-or-a",
-  "version": "1.0.0",
-  "description": "Present or Absent - a simple student attendance tracking server backed by MSSQL",
-  "main": "server.js",
+  "version": "2.0.0",
+  "description": "Present or Absent - student attendance tracker (Angular + Express/SQLite)",
+  "private": true,
+  "workspaces": [
+    "server",
+    "client"
+  ],
   "scripts": {
-    "start": "node server.js"
+    "dev": "concurrently -k -n server,client -c blue,magenta \"npm run dev -w server\" \"npm start -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run build -w client && npm start -w server",
+    "start:server-only": "npm start -w server"
   },
-  "dependencies": {
-    "fast-csv": "^4.3.6",
-    "mssql": "^10.0.4",
-    "stringbuilder": "^0.0.11"
+  "devDependencies": {
+    "concurrently": "^9.1.0"
   },
   "engines": {
-    "node": ">=14"
+    "node": ">=18"
   },
   "license": "ISC"
 }

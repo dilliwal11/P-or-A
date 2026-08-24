@@ -17,6 +17,19 @@ that doesn't exist on non-Windows machines, so it couldn't run at all
 outside of Windows with SQL Server Express installed. See "What changed"
 below for the full list of differences.
 
+## Screenshots
+
+| | |
+|---|---|
+| **Login** | **Register** (join or create a department) |
+| ![Login](docs/screenshots/01-login.png) | ![Register](docs/screenshots/02-register.png) |
+| **Classes dashboard** | **Manage a class roster** |
+| ![Classes dashboard](docs/screenshots/03-dashboard.png) | ![Manage roster](docs/screenshots/04-manage-roster.png) |
+| **Take attendance** | **Absence streak flagged** |
+| ![Take attendance](docs/screenshots/05-take-attendance.png) | ![Attendance flagged](docs/screenshots/06-attendance-flagged.png) |
+| **Attendance history** | **Department (shared members)** |
+| ![Attendance history](docs/screenshots/07-history.png) | ![Department](docs/screenshots/08-department.png) |
+
 ## Setup
 
 ```bash

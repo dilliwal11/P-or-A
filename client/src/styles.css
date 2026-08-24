@@ -1,15 +1,21 @@
 :root {
-  --bg: #f5f6f8;
+  --bg: #f6f5fc;
   --surface: #ffffff;
-  --border: #dde1e6;
-  --text: #1f2430;
-  --text-muted: #667085;
-  --primary: #3b5bdb;
-  --primary-hover: #2f4bc0;
-  --danger: #d64545;
-  --success: #2f9e44;
-  --warn: #f08c00;
-  --radius: 8px;
+  --border: #e3e1f5;
+  --text: #201f36;
+  --text-muted: #6b6a8a;
+  --primary: #6d5efc;
+  --primary-hover: #5b4bf5;
+  --primary-tint: rgba(109, 94, 252, 0.08);
+  --primary-grad: linear-gradient(135deg, #7c6bfd, #a78bfa);
+  --danger: #f03e3e;
+  --success: #12b76a;
+  --warn: #f59f00;
+  --concern: #c2255c;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow-sm: 0 1px 3px rgba(32, 31, 54, 0.06);
+  --shadow-md: 0 10px 24px rgba(109, 94, 252, 0.18);
 }
 
 * {
@@ -19,22 +25,67 @@
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  background: var(--bg);
+  background: radial-gradient(circle at top left, #eeecff 0%, var(--bg) 45%) fixed;
   color: var(--text);
 }
 
 h1, h2, h3 {
   margin: 0 0 0.5rem;
+  letter-spacing: -0.01em;
 }
 
 a {
   color: var(--primary);
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  color: var(--primary-hover);
+}
+
+/* Every routed component's top-level container carries this class, so a
+   fresh fade-in-up plays automatically on each navigation (component
+   destroy/recreate) without needing Angular's animations module. */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes checkPop {
+  from { opacity: 0; transform: scale(0) rotate(-20deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(240, 62, 62, 0.35); }
+  50% { box-shadow: 0 0 0 7px rgba(240, 62, 62, 0); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-10deg); }
+  75% { transform: rotate(10deg); }
 }
 
 .page {
   max-width: 720px;
   margin: 0 auto;
   padding: 2rem 1.25rem 4rem;
+  animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .card {
@@ -43,6 +94,8 @@ a {
   border-radius: var(--radius);
   padding: 1.5rem;
   margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-sm);
+  animation: fadeInUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 form {
@@ -66,56 +119,205 @@ input[type='number'],
 input[type='file'],
 select {
   font: inherit;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 0.6rem 0.75rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
 }
 
 input:focus, select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-tint);
+}
+
+/* Custom animated radio: native input, appearance stripped, checked state
+   scales a dot in with a slight overshoot for a satisfying "click". */
+input[type='radio'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+input[type='radio']::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary-grad);
+  transform: scale(0);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+input[type='radio']:hover {
+  border-color: var(--primary);
+  transform: scale(1.08);
+}
+
+input[type='radio']:checked {
+  border-color: var(--primary);
+}
+
+input[type='radio']:checked::before {
+  transform: scale(1);
+}
+
+/* Custom animated checkbox: same idea, a checkmark bounces in on check. */
+input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  background: var(--surface);
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+input[type='checkbox']::before {
+  content: '';
+  width: 11px;
+  height: 6px;
+  margin-top: -2px;
+  border-left: 2.5px solid white;
+  border-bottom: 2.5px solid white;
+  transform: rotate(-45deg) scale(0);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+input[type='checkbox']:hover {
+  border-color: var(--primary);
+  transform: scale(1.06);
+}
+
+input[type='checkbox']:checked {
+  background: var(--primary-grad);
+  border-color: var(--primary);
+}
+
+input[type='checkbox']:checked::before {
+  transform: rotate(-45deg) scale(1);
+}
+
+input[type='radio']:focus-visible,
+input[type='checkbox']:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 button {
   font: inherit;
   cursor: pointer;
   border: none;
-  border-radius: var(--radius);
-  padding: 0.6rem 1.1rem;
-  background: var(--primary);
+  border-radius: 999px;
+  padding: 0.65rem 1.3rem;
+  background: var(--primary-grad);
   color: white;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  box-shadow: 0 4px 14px rgba(109, 94, 252, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
 }
 
-button:hover {
-  background: var(--primary-hover);
+button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  filter: brightness(1.04);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0) scale(0.96);
+  box-shadow: 0 2px 8px rgba(109, 94, 252, 0.25);
 }
 
 button:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
 button.secondary {
-  background: transparent;
+  background: var(--surface);
   color: var(--primary);
-  border: 1px solid var(--primary);
+  border: 1.5px solid var(--border);
+  box-shadow: none;
 }
 
-button.secondary:hover {
-  background: rgba(59, 91, 219, 0.08);
+button.secondary:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-tint);
+  box-shadow: 0 4px 12px rgba(109, 94, 252, 0.12);
 }
 
 .error {
   color: var(--danger);
   font-size: 0.9rem;
+  animation: popIn 0.25s ease both;
 }
 
 .muted {
   color: var(--text-muted);
   font-size: 0.9rem;
+}
+
+.spinner {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 2.5px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: -3px;
+  margin-right: 0.5rem;
+}
+
+.success-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: linear-gradient(135deg, rgba(18, 183, 106, 0.12), rgba(109, 94, 252, 0.06));
+  border: 1px solid rgba(18, 183, 106, 0.3);
+  color: #087443;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  margin-bottom: 1rem;
+  animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.success-banner svg {
+  flex-shrink: 0;
+  animation: checkPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2.5rem 1rem;
+}
+
+.empty-state svg {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 1rem;
+  color: var(--primary);
+  opacity: 0.55;
+  animation: float 3s ease-in-out infinite;
 }
 
 table {
@@ -125,18 +327,50 @@ table {
 
 th, td {
   text-align: left;
-  padding: 0.6rem 0.5rem;
+  padding: 0.65rem 0.5rem;
   border-bottom: 1px solid var(--border);
+}
+
+/* Stagger each row's entrance slightly for a lively "cascade" feel. */
+tbody tr {
+  animation: fadeInUp 0.35s ease both;
+}
+tbody tr:nth-child(1) { animation-delay: 0.02s; }
+tbody tr:nth-child(2) { animation-delay: 0.05s; }
+tbody tr:nth-child(3) { animation-delay: 0.08s; }
+tbody tr:nth-child(4) { animation-delay: 0.11s; }
+tbody tr:nth-child(5) { animation-delay: 0.14s; }
+tbody tr:nth-child(6) { animation-delay: 0.17s; }
+tbody tr:nth-child(7) { animation-delay: 0.2s; }
+tbody tr:nth-child(8) { animation-delay: 0.23s; }
+tbody tr:nth-child(9) { animation-delay: 0.26s; }
+tbody tr:nth-child(n+10) { animation-delay: 0.29s; }
+
+tbody tr:hover {
+  background: var(--primary-tint);
 }
 
 .badge {
   display: inline-block;
-  padding: 0.15rem 0.5rem;
+  padding: 0.2rem 0.6rem;
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 700;
+  animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
+.mark {
+  display: inline-block;
+  font-weight: 800;
+  animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.mark-present { color: var(--success); }
+.mark-absent { color: var(--danger); }
+
 .badge-warn { background: #fff3bf; color: #997404; }
-.badge-concern { background: #eebefa; color: #862e9c; }
-.badge-critical { background: #ffc9c9; color: #c92a2a; }
+.badge-concern { background: #f8d3e6; color: var(--concern); }
+.badge-critical {
+  background: #ffd6d6;
+  color: var(--danger);
+  animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both, pulseGlow 1.8s ease-in-out 0.3s infinite;
+}

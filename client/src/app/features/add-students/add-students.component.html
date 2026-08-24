@@ -21,11 +21,17 @@
       <p class="error">{{ errorMessage() }}</p>
     }
     @if (infoMessage()) {
-      <p class="muted">{{ infoMessage() }}</p>
+      <div class="success-banner">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="12" cy="12" r="10" stroke-opacity="0.25" />
+          <path d="M7.5 12.5l2.8 2.8L16.5 9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>{{ infoMessage() }}</span>
+      </div>
     }
 
     @if (loading()) {
-      <p class="muted">Loading...</p>
+      <p class="muted"><span class="spinner"></span>Loading...</p>
     } @else {
       @if (roster().length > 0) {
         <div class="card">

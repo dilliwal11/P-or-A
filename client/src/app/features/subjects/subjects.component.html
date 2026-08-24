@@ -5,11 +5,15 @@
   </div>
 
   @if (loading()) {
-    <p class="muted">Loading...</p>
+    <p class="muted"><span class="spinner"></span>Loading...</p>
   } @else if (errorMessage()) {
     <p class="error">{{ errorMessage() }}</p>
   } @else if (allClasses().length === 0) {
-    <div class="card">
+    <div class="card empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M4 6a2 2 0 012-2h8l6 6v10a2 2 0 01-2 2H6a2 2 0 01-2-2V6z" stroke-linejoin="round" />
+        <path d="M14 4v6h6M9 15h6M9 11h2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
       <p class="muted">You haven't added any classes yet.</p>
       <a routerLink="/classes/new"><button type="button">Add your first class</button></a>
     </div>

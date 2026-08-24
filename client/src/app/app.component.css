@@ -1,4 +1,5 @@
 .topbar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -7,11 +8,41 @@
   border-bottom: 1px solid var(--border);
 }
 
+.topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--primary-grad);
+  opacity: 0.55;
+}
+
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-weight: 700;
   text-decoration: none;
   color: var(--text);
   font-size: 1.05rem;
+}
+
+.brand-mark {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  transition: transform 0.2s ease;
+}
+
+.brand-mark svg {
+  width: 100%;
+  height: 100%;
+}
+
+.brand:hover .brand-mark {
+  animation: wiggle 0.5s ease;
 }
 
 nav {
@@ -23,15 +54,25 @@ nav {
 .user {
   color: var(--text-muted);
   font-size: 0.9rem;
+  text-decoration: none;
+}
+
+a.user:hover {
+  color: var(--primary);
 }
 
 nav button {
   background: transparent;
   color: var(--text-muted);
-  border: 1px solid var(--border);
-  padding: 0.4rem 0.8rem;
+  border: 1.5px solid var(--border);
+  padding: 0.4rem 0.9rem;
+  box-shadow: none;
 }
 
 nav button:hover {
-  background: var(--bg);
+  background: var(--primary-tint);
+  color: var(--primary);
+  border-color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: none;
 }

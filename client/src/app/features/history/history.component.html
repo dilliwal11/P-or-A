@@ -2,11 +2,15 @@
   <h2>Attendance history</h2>
 
   @if (loading()) {
-    <p class="muted">Loading...</p>
+    <p class="muted"><span class="spinner"></span>Loading...</p>
   } @else if (errorMessage()) {
     <p class="error">{{ errorMessage() }}</p>
   } @else if (!history() || history()!.dates.length === 0) {
-    <div class="card">
+    <div class="card empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 3" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
       <p class="muted">No attendance has been recorded for this class yet.</p>
     </div>
   } @else {
@@ -33,9 +37,9 @@
                 <td style="text-align:center;">
                   @let mark = cell(s.id, date);
                   @if (mark === true) {
-                    <span style="color: var(--success); font-weight:700;">P</span>
+                    <span class="mark mark-present">P</span>
                   } @else if (mark === false) {
-                    <span style="color: var(--danger); font-weight:700;">A</span>
+                    <span class="mark mark-absent">A</span>
                   } @else {
                     <span class="muted">&ndash;</span>
                   }

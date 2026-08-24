@@ -30,6 +30,13 @@ below for the full list of differences.
 | **Attendance history** | **Department (shared members)** |
 | ![Attendance history](docs/screenshots/07-history.png) | ![Department](docs/screenshots/08-department.png) |
 
+The design uses a warm indigo/violet palette, pill-shaped buttons with a
+lift-on-hover, custom animated radio/checkbox controls, staggered
+table-row entrances, and a couple of small celebratory touches — a
+pop-in checkmark on save, and a gentle pulse on absence-streak badges
+so they actually draw the eye. All CSS-only (no animation library), in
+[client/src/styles.css](client/src/styles.css).
+
 ## Setup
 
 ```bash
